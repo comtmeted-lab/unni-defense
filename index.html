@@ -780,7 +780,7 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',refitGa
    ========================================================= */
 const HERO = { range: 155, cd: .62, dmg: 6, speed: 155 };
 const TOWER = { stop: { range: 105, cd: 4.6, dmg: 1, cost: 1 }, push: { range: 105, cd: 3.8, dmg: 2, cost: 1 }, arrow: { range: 190, cd: 1.15, dmg: 8, cost: 1 }, fire: { range: 88, cd: 2.0, dmg: 12, cost: 1 }, mom: { range: 76, cd: 9999, dmg: 0, cost: 3 } };
-const BAL={towerCap:[9,8,8],upDmg:.35,upRange:.1,upCd:.88,maxLv:[1,2,4],upCost:{2:2,3:3,4:4},slotCost:[3,4,5,6],setBonus:[0,2,3]};
+const BAL={towerCap:[9,8,8],upDmg:.35,upRange:.1,upCd:.88,maxLv:[1,2,4],upCost:{2:2,3:3,4:4},slotCost:[3,4,5,6],setBonus:[0,4,6]};
 function towerCap(){return (BAL.towerCap[currentSet-1]??8)+(G.extraSlots||0);}
 function maxTowerLevel(){return BAL.maxLv[currentSet-1]??1;}
 function slotCost(){return BAL.slotCost[G.extraSlots||0];}
@@ -957,7 +957,7 @@ function update(dt) {
     const e = s.target;
     if (e.dead) { s.dead = true; continue; }
     const tx = e.x, ty = e.y - (e.kind === 'boss' ? 40 : 4), dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy), step = 480 * dt;
-    if (d <= step + 4) { s.dead = true;const color=s.style==='wizard'?'#a88cff':s.style==='fairy'?'#baf5ff':s.style==='cat'?'#ff8fbd':'#ffe08a';damage(e,s.dmg,color);ring(tx,ty,4,18,color,.22,2);burst(tx,ty,color,7,100);if(s.style==='wizard')G.fx.push({k:'electric',x:tx,y:ty,t:0,dur:.28}); }
+    if (d <= step + 4) { s.dead = true;const color=s.style==='wizard'?'#a88cff':s.style==='fairy'?'#baf5ff':s.style==='cat'?'#ff8fbd':'#ffe08a';damage(e,s.dmg,e.fireOnly?'#ff7043':color,e.fireOnly?'fire':'normal');ring(tx,ty,4,18,color,.22,2);burst(tx,ty,color,7,100);if(s.style==='wizard')G.fx.push({k:'electric',x:tx,y:ty,t:0,dur:.28}); }
     else { s.x += dx / d * step; s.y += dy / d * step; }
   }
   // 이펙트
@@ -1016,7 +1016,7 @@ function heroUpdate(dt) {
     if (h.focus && Math.hypot(h.focus.x - h.x, h.focus.y - h.y) <= HERO.range) target = h.focus;
     else {
       let best = -1;
-      for (const e of G.enemies) { if (e.dead) continue; if (!e.fireOnly && Math.hypot(e.x - h.x, e.y - h.y) <= HERO.range && e.dist > best) { best = e.dist; target = e; } }
+      for (const e of G.enemies) { if (e.dead) continue; if (Math.hypot(e.x - h.x, e.y - h.y) <= HERO.range && e.dist > best) { best = e.dist; target = e; } }
     }
     if (target) {
       h.cd = HERO.cd * (h.slowT>0?1.7:1); h.face = target.x > h.x ? 1 : -1;h.attackT=.28;h.attackStyle=heroStyle;
@@ -1104,7 +1104,7 @@ function drawTower(t) {
   ctx.textAlign='left';ctx.restore();
 }
 function drawMobAffinity(e,topY){
-  if(e.kind==='ember'){const x=e.x-51,y=topY-20,w=102;ctx.fillStyle='rgba(75,25,20,.95)';rrect(ctx,x,y,w,16,5);ctx.fill();ctx.strokeStyle=RANGE_STYLE.fire.stroke;ctx.lineWidth=1.7;ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 9px sans-serif';ctx.textAlign='center';ctx.fillText(TOWER_META.fire.icon+' '+TOWER_META.fire.name+'만 피해',e.x,y+11);ctx.textAlign='left';}
+  if(e.kind==='ember'){const x=e.x-51,y=topY-20,w=102;ctx.fillStyle='rgba(75,25,20,.95)';rrect(ctx,x,y,w,16,5);ctx.fill();ctx.strokeStyle=RANGE_STYLE.fire.stroke;ctx.lineWidth=1.7;ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 9px sans-serif';ctx.textAlign='center';ctx.fillText(TOWER_META.fire.icon+' 불꽃·주인공만 피해',e.x,y+11);ctx.textAlign='left';}
   else if(e.kind==='stone'){const y=topY-19,items=[{x:e.x-75,w:72,type:'stop'},{x:e.x+3,w:82,type:'push'}];for(const item of items){const meta=TOWER_META[item.type],style=RANGE_STYLE[item.type];ctx.fillStyle='rgba(20,16,35,.95)';rrect(ctx,item.x,y,item.w,16,4);ctx.fill();ctx.strokeStyle=style.stroke;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=style.stroke;ctx.font='900 8px sans-serif';ctx.textAlign='center';ctx.fillText(meta.icon+' '+meta.name+' 면역',item.x+item.w/2,y+11);}ctx.textAlign='left';}
 }
 function drawEnemy(e) {
