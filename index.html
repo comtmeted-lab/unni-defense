@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15131f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="언니 디펜스">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>언니 디펜스 - 3세트 플레이</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -51,7 +58,7 @@ button{font-family:inherit;cursor:pointer}
 #setup.image-step #setupLeftPanel{display:flex;flex-direction:column;justify-content:center;gap:8px}
 #setup.image-step #setupLeftPanel>:not(#sceneHeading):not(#scenePickers){display:none!important}
 #setup.image-step #setupRightPanel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
-#setup.image-step #setupRightPanel>:not(#startBtn):not(#setupStepNav):not(#quizAgePicker){display:none!important}
+#setup.image-step #setupRightPanel>:not(#startBtn):not(#continueBtn):not(#setupStepNav):not(#quizAgePicker){display:none!important}
 #quizAgePicker{width:min(100%,360px);padding:8px 10px;background:#1a1729;border:1px solid #51486e;border-radius:10px;text-align:center}
 #quizAgePicker strong{display:block;margin-bottom:6px;color:#ffd166;font-size:13px}
 #quizAgeOptions{display:flex;gap:6px}
@@ -105,8 +112,12 @@ button{font-family:inherit;cursor:pointer}
 .stats div{background:#1a1729;border-radius:10px;padding:8px 12px;font-size:13px;color:#cfc8ea}
 .stats b{display:block;font-size:20px;color:#fff}
 #rotate{display:none;position:fixed;inset:0;background:#15131f;z-index:9;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:18px;font-weight:700;text-align:center}
-@media (orientation:portrait) and (max-width:820px){ body.ingame #rotate{display:flex} }
-@media (max-width:700px){
+@media (orientation:portrait) and (max-width:820px){ #rotate{display:flex} }
+.fsBtn{border:2px solid #9b8cff;border-radius:9px;background:rgba(30,26,45,.95);color:#fff;font-weight:800;font-size:12px;padding:6px 8px;min-height:34px;white-space:nowrap}
+#fsSetupBtn{position:fixed;right:8px;top:8px;z-index:8}body.ingame #fsSetupBtn{display:none}
+#continueBtn{width:min(100%,360px);margin:0}
+body.setupScaled #setup{left:50%!important;top:50%!important;width:960px!important;height:540px!important;max-height:none!important;aspect-ratio:auto!important;padding:12px 16px!important;transform:translate(-50%,-50%) scale(var(--ss,1))!important}
+@media (max-width:700px) and (orientation:portrait){
   #setup{padding:8px 9px;height:min(92dvh,calc(96vw * 9 / 16))}
   #setup h1{font-size:19px;line-height:1.12}
   #setup h1 small{font-size:11px;margin-left:3px}
@@ -135,13 +146,6 @@ button{font-family:inherit;cursor:pointer}
   #setup.image-step #startBtn{width:100%;height:auto;min-height:72px;padding:10px 4px;font-size:17px;line-height:1.2}
   #setup.image-step #backStep{padding:5px 10px;font-size:11px}
   #setup .setupTip{margin-top:5px}
-}
-@media (orientation:landscape) and (max-width:900px) and (max-height:520px){
-  #setup{height:94dvh;max-height:94dvh;aspect-ratio:auto;width:min(96vw,calc(94dvh * 16 / 9),960px)}
-  #setup:not(.image-step) .cols{overflow-y:auto;overflow-x:hidden;grid-auto-rows:max-content;align-content:start}
-  #setup:not(.image-step) .panel{height:max-content;max-height:none;overflow:visible}
-  #setup.image-step .cols{grid-template-columns:1.05fr .95fr;grid-template-rows:minmax(0,1fr);overflow:hidden;align-content:stretch}
-  #setup.image-step #setupLeftPanel,#setup.image-step #setupRightPanel{min-height:0;overflow:hidden}
 }
 </style>
 </head>
@@ -196,6 +200,7 @@ button{font-family:inherit;cursor:pointer}
       <div id="setupStepNav" class="row" style="justify-content:space-between"><button class="btn ghost" id="backStep">이전</button><span id="stepLabel" class="step">1 / 3 · 보스 얼굴</span><button class="btn" id="nextStep">다음</button></div>
       <div id="quizAgePicker" aria-label="퀴즈 연령 수준 선택"><strong>난이도 설정 (퀴즈 수준)</strong><div id="quizAgeOptions"><button type="button" class="quizAgeChoice" data-quiz-age="preschool" aria-pressed="false">유치부<br>쉬움</button><button type="button" class="quizAgeChoice on" data-quiz-age="elementary" aria-pressed="true">초등부<br>보통</button><button type="button" class="quizAgeChoice" data-quiz-age="middle" aria-pressed="false">중등부<br>어려움</button></div><small id="quizAgeHint"></small></div>
       <button class="btn big hidden" id="startBtn">게임 시작 ▶</button>
+      <button class="btn hidden" id="continueBtn">이어하기</button>
     </div>
   </div>
   <div class="setupTip"><div class="step hidden" id="tipHeading">(게임 TIP)</div><ul class="howto hidden" id="howto"></ul></div>
@@ -213,7 +218,7 @@ button{font-family:inherit;cursor:pointer}
         <div class="pill">남은 적 <span id="leftText">0</span></div>
       </div>
       <div id="bossHud" class="hidden"><span id="bossHudLabel">언니 게이지</span><span id="bossHudCount"></span><div id="bossHudTrack"><div id="bossHudFill"></div></div></div>
-      <div id="hudActions"><button id="speedOption" type="button" aria-label="플레이 속도 옵션 열기">⚙ ×1</button><button id="playToggle" type="button" aria-label="게임 일시정지">Ⅱ 일시정지</button></div>
+      <div id="hudActions"><button id="speedOption" type="button" aria-label="플레이 속도 옵션 열기">⚙ ×1</button><button class="fsBtn" type="button" aria-label="전체 화면">⛶</button><button id="playToggle" type="button" aria-label="게임 일시정지">Ⅱ 일시정지</button></div>
     </div>
     <div id="tokenBadge">토큰 <span id="tokenText">1</span> · 타워 <span id="towerLimitText">0</span></div>
     <div id="towerBar">
@@ -246,6 +251,7 @@ button{font-family:inherit;cursor:pointer}
         <div class="stats" id="rStats"></div>
         <div class="row" style="justify-content:center;margin:0">
           <button class="btn" id="retryBtn">다시 하기</button>
+          <button class="btn ghost hidden" id="restartBtn">1세트부터</button>
           <button class="btn ghost" id="remakeBtn">캐릭터·보스 다시 만들기</button>
           <button class="btn ghost" id="exitBtn">게임 종료</button>
         </div>
@@ -253,6 +259,7 @@ button{font-family:inherit;cursor:pointer}
     </div>
   </div>
 </div>
+<button id="fsSetupBtn" class="fsBtn" type="button" aria-label="전체 화면">⛶</button>
 <div id="rotate"><div style="font-size:48px">📱↻</div><strong>가로 화면으로 플레이해 주세요</strong><span>휴대폰을 가로로 돌리면 게임이 이어집니다.</span></div>
 
 <script>
@@ -274,7 +281,6 @@ function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y
    ========================================================= */
 // 웨이브 순서: 뽀뽀 기절 → 콧바람 넉백 → 윙크 → 얼굴(기술 2개)
 const LEVELS = ['mouth', 'nose', 'eyes', 'face'];
-const PARTS_FOR = { eyes: ['eyes'], nose: ['nose'], mouth: ['mouth'], face: ['face'] };
 const PART_LABEL = { eyes: '눈', nose: '코', mouth: '입', face: '얼굴 전체' };
 const PART_COLOR = { eyes: '#4fc3f7', nose: '#ffb74d', mouth: '#f06292', face: '#aed581' };
 const BOSS_INFO = {
@@ -581,7 +587,7 @@ const GAME_TIPS=[
 ];
 function renderGameTips(){const list=$('howto'),item=shuffle(GAME_TIPS.slice())[0];list.innerHTML=`<li>${item}</li>`;}
 function showSetupStep(step){setupStep=clamp(step,1,3);const bossTab=document.querySelector('.tab[data-target="boss"]'),heroTab=document.querySelector('.tab[data-target="hero"]');$('setup').classList.toggle('image-step',setupStep===3);bossTab.disabled=setupStep!==1;heroTab.disabled=setupStep!==2;
-  $('scenePickers').classList.toggle('hidden',setupStep!==3);$('sceneHeading').classList.toggle('hidden',setupStep!==3);$('setupStepNav').classList.remove('hidden');$('nextStep').classList.toggle('hidden',setupStep===3);$('startBtn').classList.toggle('hidden',setupStep!==3);
+  $('scenePickers').classList.toggle('hidden',setupStep!==3);$('sceneHeading').classList.toggle('hidden',setupStep!==3);$('setupStepNav').classList.remove('hidden');$('nextStep').classList.toggle('hidden',setupStep===3);$('startBtn').classList.toggle('hidden',setupStep!==3);syncContinueBtn();
   $('stepLabel').textContent=['','1 / 3 · 보스 얼굴','2 / 3 · 내 캐릭터','3 / 3 · 옵션 이미지'][setupStep];$('backStep').disabled=setupStep===1;$('nextStep').textContent='다음';$('tipHeading').classList.remove('hidden');$('howto').classList.remove('hidden');renderGameTips();
   if(setupStep===1){editTarget='boss';bossTab.classList.add('on');heroTab.classList.remove('on');$('sourceFigure').classList.remove('hidden');$('bossStyles').classList.remove('hidden');}
   else $('bossStyles').classList.add('hidden');
@@ -810,7 +816,7 @@ function waveQueue() {
 function resetGame() {
   Object.assign(G, {
     phase: 'mobs', time: 0, baseHp: 3, energy: 0, tokens: BAL.startTokens, placing: null, kills: 0, boss: null, banner: null, phaseT: 0, baseShake: 0,
-    enemies: [], towers: [], fx: [], texts: [], shots: [], queue: waveQueue(), quizOk: false, quizClock: 9, quizCount: 0, bossSkillLock:0, bossesAlive: 0, bossSpawnQueue: [], speechBossId: null, selectedTowerId:null, killTok:0,
+    enemies: [], towers: [], fx: [], texts: [], shots: [], queue: waveQueue(), quizClock: 9, quizCount: 0, bossSkillLock:0, bossesAlive: 0, bossSpawnQueue: [], speechBossId: null, selectedTowerId:null, killTok:0,
     hero: { x: 840, y: 250, tx: 840, ty: 250, cd: 0, focus: null, face: 1, moving: false, marker: 0, slowT: 0, say: null }
   });
   G.spawnT = G.queue[0].delay;
@@ -878,7 +884,6 @@ function towerName(type){return TOWER_META[type]?.name||'타워';}
 function upgradeSelectedTower(){const t=G.towers.find(o=>o.id===G.selectedTowerId);if(!t||t.type==='mom')return;const next=(t.level||1)+1;if(next>maxTowerLevel())return;const cost=towerUpgradeCost(next);if(G.tokens<cost)return;G.tokens-=cost;t.level=next;t.anim=.7;ring(t.x,t.y,12,95,'#ffd166',.55,5);burst(t.x,t.y,'#ffd166',15,130);floatText(t.x,t.y-48,'Lv.'+next+' 강화!','#ffd166',18,1);playTone(760,.13,'triangle');G.selectedTowerId=null;updateTowerBar();}
 function placeUpgradePanel(t){const panel=$('upgradePanel'),par=panel.offsetParent;if(!par||!t)return;const r=cv.getBoundingClientRect(),pr=par.getBoundingClientRect(),k=r.width/W;const px=r.left-pr.left+t.x*k,py=r.top-pr.top+t.y*k,pw=panel.offsetWidth||200,ph=panel.offsetHeight||110;let left=px+34*k+8;if(left+pw>pr.width-6)left=px-34*k-8-pw;left=Math.max(6,left);let top=py-ph/2;top=Math.max(r.top-pr.top+4,Math.min(top,r.bottom-pr.top-ph-90));panel.style.left=left+'px';panel.style.top=top+'px';panel.style.right='auto';}
 function updateUpgradePanel(){const panel=$('upgradePanel');if(!panel)return;const t=G.towers?.find(o=>o.id===G.selectedTowerId);if(!t||G.phase==='quiz'||G.phase==='end'){panel.classList.add('hidden');return;}panel.classList.remove('hidden');placeUpgradePanel(t);$('upgradeTitle').textContent=towerName(t.type)+' · Lv.'+(t.level||1);const next=(t.level||1)+1,btn=$('upgradeButton');if(t.type==='mom'){ $('upgradeInfo').textContent='즉시 발동형 특수 타워는 업그레이드 대상이 아닙니다.';btn.textContent='특수 타워';btn.disabled=true;return;}if(next>BAL.maxLv[BAL.maxLv.length-1]){$('upgradeInfo').textContent='최대 단계 · 현재 피해 '+Math.round(towerStats(t).dmg)+' · 사거리·공격 속도 강화 완료';btn.textContent='최대 단계';btn.disabled=true;return;}if(next>maxTowerLevel()){const openSet=BAL.maxLv.findIndex(l=>l>=next)+1;$('upgradeInfo').textContent='세트 '+openSet+'부터 다음 강화가 열립니다. · 현재 피해 '+Math.round(towerStats(t).dmg);btn.textContent='세트 '+openSet+' 해금';btn.disabled=true;return;}const cost=towerUpgradeCost(next),before=Math.round(towerStats(t).dmg),after=Math.round(towerStats({...t,level:next}).dmg);$('upgradeInfo').textContent='Lv.'+next+' 강화 · 피해 '+before+' → '+after+' · 사거리 +'+Math.round(BAL.upRange*100)+'% · 공격 속도 +약 '+Math.round((1/BAL.upCd-1)*100)+'% · 비용 '+cost+'개';btn.textContent='Lv.'+next+' 업그레이드 · '+cost+'개';btn.disabled=G.tokens<cost;}
-function relocateTowersForNewPath(){let moved=0;for(const t of G.towers){if(towerSpotValid(t.x,t.y,t))continue;const ox=t.x,oy=t.y;let best=null,bestD=Infinity;for(let y=75;y<H-35;y+=24)for(let x=38;x<W-38;x+=24){if(!towerSpotValid(x,y,t))continue;const d=Math.hypot(x-ox,y-oy);if(d<bestD){best={x,y};bestD=d;}}if(best){t.x=best.x;t.y=best.y;moved++;}}return moved;}
 
 /* =========================================================
    업데이트
@@ -1355,7 +1360,7 @@ function answerQuiz(btn, ok, ans) {
   if (!ok) btn.classList.add('bad'); showSelectedSceneImage('quizTaunt',ok?'':tauntImageURL); playTone(ok?880:180,.15,ok?'sine':'triangle');
   $('qFeedback').textContent = ok ? '정답! 🎁 보너스 타워 +1' : `아쉬워요! 정답은 "${ans}"`;
   $('qFeedback').style.color = ok ? '#7ff0ad' : '#ff9c9c';
-  G.quizOk = ok; G.quizTotal=(G.quizTotal||0)+1; if(ok)G.quizRight=(G.quizRight||0)+1; clearTimeout(quizTimeout);
+  G.quizTotal=(G.quizTotal||0)+1; if(ok)G.quizRight=(G.quizRight||0)+1; clearTimeout(quizTimeout);
   setTimeout(() => {
     $('quiz').classList.add('hidden');
     if (ok) { G.tokens++; updateTowerBar(); }
@@ -1370,7 +1375,7 @@ function answerQuiz(btn, ok, ans) {
 function advanceWave() {
   const wave=BOSS_INFO[bossType].wave;
   let nextType=LEVELS.find(t=>BOSS_INFO[t].wave===wave+1);
-  if(!nextType){if(currentSet>=3){showResult(true);return;}const recovered=G.towers.reduce((n,t)=>n+(t.type==='mom'?0:towerInvested(t)),0);const keep={baseHp:G.baseHp,energy:G.energy,tokens:G.tokens+recovered,kills:G.kills,qt:G.quizTotal||0,qr:G.quizRight||0};currentSet++;setPathForSet(currentSet);bossType=LEVELS[0];rebuildSprites();resetGame();G.baseHp=keep.baseHp;G.energy=keep.energy;G.tokens=keep.tokens+(BAL.setBonus[currentSet-1]||0);G.kills=keep.kills;G.quizTotal=keep.qt;G.quizRight=keep.qr;G.towers=[];G.enemies=[];G.shots=[];G.queue=waveQueue();G.spawnT=G.queue[0].delay;G.phase='setPrep';G.banner={text:currentSet+'세트 · '+SET_NAMES[currentSet-1],sub:'기존 타워를 회수했어요. 새 경로에 다시 배치한 뒤 ▶ 시작을 누르세요.',t:0,dur:99999};$('waveText').textContent='Wave 1/4';updateHud();updateTowerBar();syncPlayToggle();return;}
+  if(!nextType){if(currentSet>=3){showResult(true);return;}const recovered=G.towers.reduce((n,t)=>n+(t.type==='mom'?0:towerInvested(t)),0);const save={set:currentSet+1,baseHp:G.baseHp,energy:G.energy,tokens:G.tokens+recovered+(BAL.setBonus[currentSet]||0),kills:G.kills,qt:G.quizTotal||0,qr:G.quizRight||0};writeSetSave(save);startFromSave(save,'기존 타워를 회수했어요. 새 경로에 다시 배치한 뒤 ▶ 시작을 누르세요.');return;}
   const keep = { baseHp: G.baseHp, energy: G.energy, tokens: G.tokens, towers: G.towers.map(t => ({...t})), kills: G.kills, qt:G.quizTotal||0, qr:G.quizRight||0 };
   bossType = nextType; rebuildSprites(); resetGame();
   G.baseHp = keep.baseHp; G.energy = keep.energy; G.tokens = keep.tokens + BAL.waveBonus; G.towers = keep.towers; G.kills = keep.kills; G.quizTotal=keep.qt; G.quizRight=keep.qr;
@@ -1386,28 +1391,75 @@ function showResult(win) {
   $('rSub').textContent = win ? '우리집을 끝까지 지켜냈어요!' : '우리집을 지키지 못했어요. 타워를 더 알맞게 배치해 다시 도전해요.';
   showSelectedSceneImage('failScene',win?'':failImageURL);showSelectedSceneImage('successScene',win?successImageURL:'');
   $('rStats').innerHTML = `<div><b>${G.kills}</b>처치</div><div><b>${G.baseHp}/3</b>우리집 하트</div><div><b>${G.towers.filter(t=>t.type!=='mom').length}</b>설치 타워</div><div><b>${G.quizRight||0}/${G.quizTotal||0}</b>퀴즈 정답</div>`;
+  if(win)clearSetSave();const sv=readSetSave();$('retryBtn').textContent=!win&&sv&&sv.set>1?sv.set+'세트부터 다시':'다시 하기';$('restartBtn').classList.toggle('hidden',win||!sv||sv.set<2);
   $('result').classList.remove('hidden');
 }
-$('retryBtn').onclick = () => { G.quizTotal=0;G.quizRight=0;currentSet=1;setPathForSet(1);bossType = 'mouth'; rebuildSprites(); resetGame(); };
+$('retryBtn').onclick = () => { const sv=readSetSave(); if(sv&&sv.set>1)startFromSave(sv,'저장된 세트부터 다시 해요. 타워를 배치한 뒤 ▶ 시작을 누르세요.'); else startFromSave(freshSave()); syncGameMusic(); };
+$('restartBtn').onclick = () => { const sv=freshSave(); writeSetSave(sv); startFromSave(sv); syncGameMusic(); };
 $('remakeBtn').onclick = () => {
+  syncContinueBtn();
   $('game').classList.add('hidden'); $('setup').classList.remove('hidden'); document.body.classList.remove('ingame'); running = false;
 };
-$('exitBtn').onclick=()=>{running=false;try{window.close();}catch{}setTimeout(()=>{if(!window.closed){document.title='언니 디펜스 · 종료';document.body.innerHTML='<main style="min-height:100vh;display:grid;place-content:center;text-align:center;background:#15131f;color:#f3eee6;font:700 20px system-ui;padding:24px"><div>게임을 종료했습니다.</div><div style="font-size:15px;color:#c9c1e6;margin-top:10px">브라우저가 문서 자동 닫기를 제한하면 이 탭을 닫아 주세요.</div></main>'; }},250);};
+$('exitBtn').onclick=()=>{running=false;clearSetSave();try{window.close();}catch{}setTimeout(()=>{if(!window.closed){document.title='언니 디펜스 · 종료';document.body.innerHTML='<main style="min-height:100vh;display:grid;place-content:center;text-align:center;background:#15131f;color:#f3eee6;font:700 20px system-ui;padding:24px"><div>게임을 종료했습니다.</div><div style="font-size:15px;color:#c9c1e6;margin-top:10px">브라우저가 문서 자동 닫기를 제한하면 이 탭을 닫아 주세요.</div></main>'; }},250);};
 
 /* =========================================================
    시작 / 루프
    ========================================================= */
 let running = false, last = 0;
-$('startBtn').onclick = () => { primeBossFanfare();
+function beginGame(save,sub){ primeBossFanfare();
   rebuildSprites();
   $('setup').classList.add('hidden'); $('game').classList.remove('hidden'); document.body.classList.add('ingame');
   if (matchMedia('(pointer:coarse)').matches) {
-    try { const full=document.documentElement.requestFullscreen?.(); if(full?.then)full.then(()=>{try{const locked=screen.orientation?.lock?.('landscape');if(locked?.catch)locked.catch(()=>{});}catch{}}).catch(()=>{}); } catch {}
+    if(!fsOptOut())enterFullscreen();
   }
-  G.quizTotal=0;G.quizRight=0;  currentSet=1;setPathForSet(1);bossType = 'mouth'; rebuildSprites(); fit(); resetGame();syncPlayToggle();
+  fit(); startFromSave(save,sub);
   syncGameMusic();
   if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
-};
+}
+$('startBtn').onclick = () => { const sv=freshSave(); writeSetSave(sv); beginGame(sv); };
+$('continueBtn').onclick = () => { const sv=readSetSave(); if(sv) beginGame(sv,'저장된 세트부터 이어서 해요. 타워를 배치한 뒤 ▶ 시작을 누르세요.'); };
+
+/* ---------- 세트 저장 (세트 시작 시점 기록, 게임 종료·승리 시 삭제) ---------- */
+const SET_SAVE_KEY='unniDefenseSetSave';
+function freshSave(){return{set:1,baseHp:3,energy:0,tokens:BAL.startTokens,kills:0,qt:0,qr:0};}
+function readSetSave(){try{const v=JSON.parse(localStorage.getItem(SET_SAVE_KEY)||'null');return v&&v.set>=1&&v.set<=3?v:null;}catch{return null;}}
+function writeSetSave(v){try{localStorage.setItem(SET_SAVE_KEY,JSON.stringify(v));}catch{}}
+function clearSetSave(){try{localStorage.removeItem(SET_SAVE_KEY);}catch{}}
+function syncContinueBtn(){const sv=readSetSave();const show=setupStep===3&&!!sv&&sv.set>1;$('continueBtn').classList.toggle('hidden',!show);if(show)$('continueBtn').textContent='이어하기 · '+sv.set+'세트부터';}
+function startFromSave(sv,sub){
+  currentSet=sv.set;setPathForSet(currentSet);bossType=LEVELS[0];rebuildSprites();resetGame();
+  G.baseHp=sv.baseHp;G.energy=sv.energy;G.tokens=sv.tokens;G.kills=sv.kills;G.quizTotal=sv.qt;G.quizRight=sv.qr;
+  if(currentSet>1){G.phase='setPrep';G.banner={text:currentSet+'세트 · '+SET_NAMES[currentSet-1],sub:sub||'타워를 배치한 뒤 ▶ 시작을 누르세요.',t:0,dur:99999};}
+  $('waveText').textContent='Wave 1/4';updateHud();updateTowerBar();syncPlayToggle();
+}
+
+/* ---------- 전체 화면 (버튼으로 켜고 끄기) ---------- */
+const FS_OFF_KEY='unniDefenseFsOff';
+function fsElement(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function fsSupported(){return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled);}
+function fsOptOut(){try{return localStorage.getItem(FS_OFF_KEY)==='1';}catch{return false;}}
+function enterFullscreen(){const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el);const lock=()=>{try{const l=screen.orientation?.lock?.('landscape');if(l?.catch)l.catch(()=>{});}catch{}};if(p?.then)p.then(lock).catch(()=>{});else lock();}catch{}}
+function exitFullscreen(){try{const p=(document.exitFullscreen||document.webkitExitFullscreen)?.call(document);if(p?.catch)p.catch(()=>{});}catch{}}
+function syncFsButtons(){const on=!!fsElement();document.querySelectorAll('.fsBtn').forEach(b=>{b.textContent=on?'⛶ 끄기':'⛶';b.setAttribute('aria-label',on?'전체 화면 끄기':'전체 화면');});}
+function toggleFullscreen(){
+  if(!fsSupported()){const standalone=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone;alert(standalone?'이미 앱 화면으로 실행 중이에요.':'이 브라우저는 전체 화면 버튼을 지원하지 않아요.\n공유 버튼 → "홈 화면에 추가"로 설치하면 주소창 없이 플레이할 수 있어요.');return;}
+  if(fsElement()){try{localStorage.setItem(FS_OFF_KEY,'1');}catch{}exitFullscreen();}
+  else{try{localStorage.removeItem(FS_OFF_KEY);}catch{}enterFullscreen();}
+}
+document.querySelectorAll('.fsBtn').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFullscreen();});
+document.addEventListener('fullscreenchange',()=>{syncFsButtons();setTimeout(()=>{refitGame();fitSetup();},120);});
+document.addEventListener('webkitfullscreenchange',()=>{syncFsButtons();setTimeout(()=>{refitGame();fitSetup();},120);});
+if(matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone)document.querySelectorAll('.fsBtn').forEach(b=>b.classList.add('hidden'));
+syncFsButtons();
+
+/* ---------- 준비 화면: 가로 모바일에서 화면 크기에 맞게 축소 ---------- */
+function fitSetup(){
+  const vv=window.visualViewport,vw=vv?.width||innerWidth,vh=vv?.height||innerHeight;
+  const scaled=vw>vh&&(vw<960||vh<560);
+  document.body.classList.toggle('setupScaled',scaled);
+  if(scaled)document.body.style.setProperty('--ss',Math.min(vw*.97/960,vh*.95/540).toFixed(4));
+}
+addEventListener('resize',fitSetup);addEventListener('orientationchange',()=>setTimeout(fitSetup,120));window.visualViewport?.addEventListener('resize',fitSetup);fitSetup();
 function loop(now) {
   if (!running) return;
   const dt = Math.min(.05, (now - last) / 1000); last = now; // 탭 전환 후 순간이동 방지
